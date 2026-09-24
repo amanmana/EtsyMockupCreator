@@ -1,0 +1,6 @@
+{
+  "name": "EtsyMockup Studio - Smart Product Mockups",
+  "description": "Aplikasi penjana mockup pintar untuk listing Etsy. Muat naik imej, dapatkan cadangan mockup automatik, laraskan skala dan putaran tanpa mengubah gambar asal, dan muat turun fail JPG beresolusi tinggi mengikut garis panduan rasmi Etsy.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
