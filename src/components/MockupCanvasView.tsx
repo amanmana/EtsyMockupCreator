@@ -51,7 +51,6 @@ interface MockupCanvasViewProps {
   activePreset: EtsyPreset;
   onSelectPreset: (preset: EtsyPreset) => void;
   onOpenGuidelines: () => void;
-  onOpenAIAdvisor: () => void;
   placedCliparts?: PlacedClipart[];
   selectedClipartId?: string | null;
   onSelectClipart?: (id: string | null) => void;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, BookOpen, Download, FolderSync, Film, LayoutGrid } from 'lucide-react';
+import { BookOpen, Download, FolderSync, Film, LayoutGrid } from 'lucide-react';
 import { EtsyPreset } from '../types/mockup';
 
 interface HeaderProps {
@@ -8,11 +8,9 @@ interface HeaderProps {
   onChangeView: (view: 'studio' | 'video') => void;
   savedMockupsCount?: number;
   onOpenGuidelines: () => void;
-  onOpenAIAdvisor: () => void;
   onOpenExportModal: () => void;
   onOpenBackupModal?: () => void;
   hasArtwork: boolean;
-  isAiLoading: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -21,11 +19,9 @@ export const Header: React.FC<HeaderProps> = ({
   onChangeView,
   savedMockupsCount = 0,
   onOpenGuidelines,
-  onOpenAIAdvisor,
   onOpenExportModal,
   onOpenBackupModal,
   hasArtwork,
-  isAiLoading,
 }) => {
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200">
@@ -112,21 +108,6 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <BookOpen className="w-4 h-4 text-orange-600" />
             <span className="hidden sm:inline">Panduan Etsy</span>
-          </button>
-
-          {/* AI Advisor Button */}
-          <button
-            onClick={onOpenAIAdvisor}
-            disabled={!hasArtwork || isAiLoading}
-            className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-              hasArtwork
-                ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm hover:from-amber-600 hover:to-orange-600'
-                : 'bg-stone-100 text-stone-400 cursor-not-allowed'
-            }`}
-            title="Dapatkan Cadangan Pintar AI Berdasarkan Gaya Imej"
-          >
-            <Sparkles className={`w-4 h-4 ${isAiLoading ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">Cadangan AI</span>
           </button>
 
           {/* Main Download Button */}

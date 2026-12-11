@@ -5,7 +5,6 @@ import { TransformControls } from './components/TransformControls';
 import { MockupSelector } from './components/MockupSelector';
 import { MockupCanvasView } from './components/MockupCanvasView';
 import { EtsyGuideModal } from './components/EtsyGuideModal';
-import { AIAdvisorModal } from './components/AIAdvisorModal';
 import { ExportModal } from './components/ExportModal';
 import { LibraryBackupModal } from './components/LibraryBackupModal';
 import { VideoCreatorPage } from './components/VideoCreatorPage';
@@ -15,7 +14,6 @@ import {
   MockupCategory,
   ArtworkTransform,
   EtsyPreset,
-  AIAnalysisResult,
   PlacedClipart,
   CategoryDefinition,
 } from './types/mockup';
@@ -394,7 +392,6 @@ export default function App() {
 
   // Modals state
   const [isGuideOpen, setIsGuideOpen] = useState(false);
-  const [isAIOpen, setIsAIOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isBackupOpen, setIsBackupOpen] = useState(false);
 
@@ -540,10 +537,6 @@ export default function App() {
     }
   };
 
-  // AI state
-  const [isAiLoading, setIsAiLoading] = useState(false);
-  const [aiAnalysis, setAiAnalysis] = useState<AIAnalysisResult | null>(null);
-
   // Load saved artworks & custom mockups from IndexedDB on initial mount
   useEffect(() => {
     const initApp = async () => {
@@ -615,8 +608,6 @@ export default function App() {
       setSelectedClipartId(newClipart.id);
       setTransform(newClipart.transform);
     }
-    // Clear previous AI analysis for new image
-    setAiAnalysis(null);
   };
 
   // Add an artwork as an additional clipart to current mockup
@@ -773,7 +764,6 @@ export default function App() {
         setSelectedClipartId(nextClipart.id);
         setTransform(nextClipart.transform);
       }
-      setAiAnalysis(null);
     }
     // Persist all newly uploaded artworks to IndexedDB
     for (const art of newArts) {
@@ -817,80 +807,6 @@ export default function App() {
     }
   };
 
-  // Run AI Analysis via Gemini endpoint
-  const handleRunAIAnalysis = async () => {
-    if (!activeArtwork) return;
-    setIsAiLoading(true);
-    setIsAIOpen(true);
-
-    try {
-      const response = await fetch('/api/analyze-artwork', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          imageBase64: activeArtwork.dataUrl,
-          filename: activeArtwork.name,
-          dimensions: {
-            width: activeArtwork.width,
-            height: activeArtwork.height,
-          },
-        }),
-      });
-
-      const resData = await response.json();
-
-      if (resData.success && resData.data) {
-        setAiAnalysis(resData.data);
-      } else {
-        // Fallback heuristic analysis if API key is not present or offline
-        const isPortrait = activeArtwork.orientation === 'portrait';
-        const isTrans = activeArtwork.hasTransparency;
-
-        const fallbackAnalysis: AIAnalysisResult = {
-          artworkStyle: isTrans ? 'Vektor Grafik & Ilustrasi Moden' : 'Cetakan Seni Digital & Lukisan Estetik',
-          recommendedCategories: isTrans ? ['apparel', 'drinkware'] : ['wall_art', 'stationery'],
-          primaryRecommendation: {
-            category: isTrans ? 'apparel' : 'wall_art',
-            mockupId: isTrans ? 'apparel_tshirt_flatlay' : isPortrait ? 'scandi_oak_living' : 'boho_bedroom_square',
-            mockupTitle: isTrans
-              ? 'T-Shirt Kapas Premium (Flat Lay)'
-              : isPortrait
-              ? 'Bingkai Kayu Oak Skandinavia'
-              : 'Bingkai Kayu Segi Empat Boho',
-            reasoning: isTrans
-              ? 'Grafik berlatar belakang lutsinar (PNG) menghasilkan kadar klik paling tinggi apabila dipaparkan pada fabrik baju dan cawan seramik di Etsy.'
-              : 'Karya seni berbentuk segi empat/menegak sangat laris dalam kategori Hiasan Rumah Etsy apabila dipaparkan dalam bingkai kayu estetik dengan elemen alam.',
-          },
-          etsyListingTips: [
-            'Gunakan nisbah 4:3 (2700x2025 px) untuk foto listing pertama anda supaya tidak terpotong pada hasil carian Etsy.',
-            'Pastikan objek utama berada di zon selamat tengah 80% kerana aplikasi mudah alih Etsy memotong thumbnail carian ke bentuk 1:1.',
-            'Sediakan sekurang-kurangnya 5 variasi mockup (sudut dekat, ruang tamu, variasi saiz) untuk meningkatkan keyakinan pembeli.',
-          ],
-          suggestedTags: [
-            'etsy wall art',
-            'digital print',
-            'aesthetic home decor',
-            'minimalist design',
-            'printable art',
-            'instant download',
-          ],
-        };
-        setAiAnalysis(fallbackAnalysis);
-      }
-    } catch (err) {
-      console.error('Ralat AI:', err);
-    } finally {
-      setIsAiLoading(false);
-    }
-  };
-
-  const handleApplyRecommendedMockup = (mockupId: string) => {
-    const found = combinedTemplates.find((m) => m.id === mockupId) || MOCKUP_TEMPLATES.find((m) => m.id === mockupId);
-    if (found) {
-      handleSelectMockup(found);
-    }
-  };
-
   return (
     <div className="min-h-screen bg-stone-100/60 text-stone-900 flex flex-col font-sans">
       {/* Top Header Navigation */}
@@ -900,11 +816,9 @@ export default function App() {
         onChangeView={setActiveView}
         savedMockupsCount={savedBatchMockups.length}
         onOpenGuidelines={() => setIsGuideOpen(true)}
-        onOpenAIAdvisor={handleRunAIAnalysis}
         onOpenExportModal={() => setIsExportOpen(true)}
         onOpenBackupModal={() => setIsBackupOpen(true)}
         hasArtwork={!!activeArtwork}
-        isAiLoading={isAiLoading}
       />
 
       {/* Main Studio Workspace */}
@@ -981,7 +895,6 @@ export default function App() {
               activePreset={activePreset}
               onSelectPreset={setActivePreset}
               onOpenGuidelines={() => setIsGuideOpen(true)}
-              onOpenAIAdvisor={handleRunAIAnalysis}
               placedCliparts={placedCliparts}
               selectedClipartId={selectedClipartId}
               onSelectClipart={handleSelectClipart}
@@ -1033,16 +946,6 @@ export default function App() {
         onClose={() => setIsGuideOpen(false)}
         activePreset={activePreset}
         onSelectPreset={setActivePreset}
-      />
-
-      <AIAdvisorModal
-        isOpen={isAIOpen}
-        onClose={() => setIsAIOpen(false)}
-        isLoading={isAiLoading}
-        artwork={activeArtwork}
-        analysis={aiAnalysis}
-        onApplyRecommendedMockup={handleApplyRecommendedMockup}
-        onRefreshAI={handleRunAIAnalysis}
       />
 
       <ExportModal
