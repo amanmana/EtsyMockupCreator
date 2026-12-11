@@ -21,6 +21,7 @@ import {
   SlidersHorizontal,
   Wand2,
   Image as ImageIcon,
+  GripVertical,
 } from 'lucide-react';
 import { SavedBatchMockupRecord } from '../utils/artworkStorage';
 import {
@@ -94,6 +95,14 @@ export const VideoCreatorPage: React.FC<VideoCreatorPageProps> = ({
   // Upload & Export state
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
+  const [draggedSlideIdx, setDraggedSlideIdx] = useState<number | null>(null);
+  const [dragOverSlideIdx, setDragOverSlideIdx] = useState<number | null>(null);
+  const [hoveredPreview, setHoveredPreview] = useState<{
+    slide: VideoSlide;
+    index: number;
+    left: number;
+    top: number;
+  } | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState<VideoExportProgress | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -329,6 +338,37 @@ export const VideoCreatorPage: React.FC<VideoCreatorPageProps> = ({
       next.splice(targetIdx, 0, moved);
       return next;
     });
+  };
+
+  const handleReorderSlide = (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= slides.length || toIdx >= slides.length) {
+      return;
+    }
+    setSlides((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next;
+    });
+  };
+
+  const handleThumbnailMouseEnter = (
+    e: React.MouseEvent<HTMLDivElement>,
+    slide: VideoSlide,
+    index: number
+  ) => {
+    if (draggedSlideIdx !== null) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const previewW = 300;
+    const previewH = 270;
+    // Prefer showing to the left of the slide list so it sits over the preview column cleanly
+    let left = rect.left - previewW - 14;
+    if (left < 12) {
+      left = Math.min(window.innerWidth - previewW - 12, rect.right + 14);
+    }
+    let top = rect.top + rect.height / 2 - previewH / 2;
+    top = Math.max(12, Math.min(window.innerHeight - previewH - 12, top));
+    setHoveredPreview({ slide, index, left, top });
   };
 
   const handleToggleSlideEnabled = (slideId: string) => {
@@ -835,11 +875,15 @@ export const VideoCreatorPage: React.FC<VideoCreatorPageProps> = ({
         <div className="lg:col-span-5 space-y-4">
           <div
             onDragOver={(e) => {
-              e.preventDefault();
-              setIsDraggingFiles(true);
+              if (draggedSlideIdx !== null) return;
+              if (e.dataTransfer.types.includes('Files')) {
+                e.preventDefault();
+                setIsDraggingFiles(true);
+              }
             }}
             onDragLeave={() => setIsDraggingFiles(false)}
             onDrop={(e) => {
+              if (draggedSlideIdx !== null) return;
               e.preventDefault();
               setIsDraggingFiles(false);
               if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
@@ -874,7 +918,7 @@ export const VideoCreatorPage: React.FC<VideoCreatorPageProps> = ({
                   Slaid Video &amp; Transisi ({slides.length})
                 </h2>
                 <p className="text-[11px] text-stone-500">
-                  Mockup tersimpan dimuat automatik. Susun atau tambah gambar luar.
+                  Klik &amp; seret kad untuk susun turutan &middot; Halakan tetikus pada thumbnail untuk pratonton besar.
                 </p>
               </div>
               <div className="flex items-center gap-1.5">
@@ -922,27 +966,81 @@ export const VideoCreatorPage: React.FC<VideoCreatorPageProps> = ({
                 </p>
               </div>
             ) : (
-              <div className="space-y-1 max-h-[620px] overflow-y-auto pr-1 scrollbar-thin">
+              <div
+                onScroll={() => setHoveredPreview(null)}
+                className="space-y-1 max-h-[620px] overflow-y-auto pr-1 scrollbar-thin"
+              >
                 {slides.map((slide, idx) => {
                   const isLast = idx === slides.length - 1;
+                  const isBeingDragged = draggedSlideIdx === idx;
+                  const isDropTarget =
+                    dragOverSlideIdx === idx && draggedSlideIdx !== null && draggedSlideIdx !== idx;
                   return (
                     <React.Fragment key={slide.id}>
-                      {/* Slide Card */}
+                      {/* Slide Card (Draggable for Reordering) */}
                       <div
-                        className={`p-2.5 rounded-xl border transition-all flex items-center gap-2.5 ${
-                          slide.enabled
-                            ? 'bg-white border-stone-200 shadow-2xs'
+                        draggable
+                        onDragStart={(e) => {
+                          setDraggedSlideIdx(idx);
+                          setHoveredPreview(null);
+                          e.dataTransfer.effectAllowed = 'move';
+                          e.dataTransfer.setData('text/plain', String(idx));
+                        }}
+                        onDragOver={(e) => {
+                          if (draggedSlideIdx === null) return;
+                          e.preventDefault();
+                          e.stopPropagation();
+                          e.dataTransfer.dropEffect = 'move';
+                          if (dragOverSlideIdx !== idx) {
+                            setDragOverSlideIdx(idx);
+                          }
+                        }}
+                        onDragLeave={() => {
+                          if (dragOverSlideIdx === idx) {
+                            setDragOverSlideIdx(null);
+                          }
+                        }}
+                        onDrop={(e) => {
+                          if (draggedSlideIdx === null) return;
+                          e.preventDefault();
+                          e.stopPropagation();
+                          handleReorderSlide(draggedSlideIdx, idx);
+                          setDraggedSlideIdx(null);
+                          setDragOverSlideIdx(null);
+                        }}
+                        onDragEnd={() => {
+                          setDraggedSlideIdx(null);
+                          setDragOverSlideIdx(null);
+                        }}
+                        className={`p-2.5 rounded-xl border transition-all flex items-center gap-2 cursor-grab active:cursor-grabbing select-none ${
+                          isBeingDragged
+                            ? 'opacity-45 border-dashed border-orange-400 bg-orange-50/40 scale-[0.99]'
+                            : isDropTarget
+                            ? 'border-orange-500 ring-2 ring-orange-500/35 bg-orange-50/50 shadow-sm'
+                            : slide.enabled
+                            ? 'bg-white border-stone-200 hover:border-stone-300 shadow-2xs'
                             : 'bg-stone-50 border-stone-200/60 opacity-55'
                         }`}
+                        title="Klik dan seret ke atas atau bawah untuk susun semula turutan slaid"
                       >
-                        {/* Thumbnail */}
-                        <div className="relative w-14 h-11 rounded-lg bg-stone-100 border border-stone-200 overflow-hidden shrink-0">
+                        {/* Drag Handle */}
+                        <div className="text-stone-300 hover:text-stone-500 shrink-0 -ml-0.5">
+                          <GripVertical className="w-4 h-4" />
+                        </div>
+
+                        {/* Thumbnail with Rollover Preview */}
+                        <div
+                          onMouseEnter={(e) => handleThumbnailMouseEnter(e, slide, idx)}
+                          onMouseLeave={() => setHoveredPreview(null)}
+                          className="relative w-14 h-11 rounded-lg bg-stone-100 border border-stone-200 hover:border-orange-400 hover:ring-2 hover:ring-orange-400/30 overflow-hidden shrink-0 cursor-zoom-in transition-all"
+                        >
                           <img
                             src={slide.dataUrl}
                             alt={slide.title}
-                            className="w-full h-full object-cover"
+                            draggable={false}
+                            className="w-full h-full object-cover pointer-events-none"
                           />
-                          <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded bg-stone-900/80 text-white text-[9px] font-bold">
+                          <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded bg-stone-900/80 text-white text-[9px] font-bold pointer-events-none">
                             #{idx + 1}
                           </span>
                         </div>
@@ -1068,6 +1166,34 @@ export const VideoCreatorPage: React.FC<VideoCreatorPageProps> = ({
           </div>
         </div>
       </div>
+      {/* Floating Rollover Image Preview Popover */}
+      {hoveredPreview && draggedSlideIdx === null && (
+        <div
+          className="fixed z-50 pointer-events-none w-[300px] bg-white rounded-2xl border border-stone-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-100"
+          style={{ left: `${hoveredPreview.left}px`, top: `${hoveredPreview.top}px` }}
+        >
+          <div className="bg-stone-100 flex items-center justify-center p-2">
+            <img
+              src={hoveredPreview.slide.dataUrl}
+              alt={hoveredPreview.slide.title}
+              className="w-full max-h-[210px] object-contain rounded-lg"
+            />
+          </div>
+          <div className="px-3 py-2 bg-white border-t border-stone-100 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="px-1.5 py-0.5 rounded bg-stone-900 text-white text-[10px] font-bold shrink-0">
+                #{hoveredPreview.index + 1}
+              </span>
+              <span className="text-xs font-bold text-stone-800 truncate">
+                {hoveredPreview.slide.title}
+              </span>
+            </div>
+            <span className="text-[11px] font-mono font-semibold text-orange-700 shrink-0">
+              {hoveredPreview.slide.durationSec.toFixed(1)}s
+            </span>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
