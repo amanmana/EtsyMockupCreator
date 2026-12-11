@@ -20,6 +20,7 @@ import {
   FlipHorizontal,
   Palette,
   X,
+  Film,
 } from 'lucide-react';
 import {
   MockupTemplate,
@@ -64,6 +65,7 @@ interface MockupCanvasViewProps {
   onSelectBatchMockup?: (item: SavedBatchMockupRecord) => void;
   onClearActiveBatchSelection?: () => void;
   fallbackPreviewUrl?: string | null;
+  onOpenVideoCreator?: () => void;
 }
 
 function getCornerCursor(corner: CornerHandleId, rotationDeg: number): string {
@@ -100,6 +102,7 @@ export const MockupCanvasView: React.FC<MockupCanvasViewProps> = ({
   onSelectBatchMockup,
   onClearActiveBatchSelection,
   fallbackPreviewUrl = null,
+  onOpenVideoCreator,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [loadedImage, setLoadedImage] = useState<HTMLImageElement | null>(null);
@@ -974,6 +977,20 @@ export const MockupCanvasView: React.FC<MockupCanvasViewProps> = ({
               <Archive className={`w-3.5 h-3.5 ${isZipping ? 'animate-spin' : ''}`} />
               <span>{isZipping ? 'Memampatkan...' : `Muat Turun ZIP (${savedBatchMockups.length})`}</span>
             </button>
+
+            {/* Shortcut to Create Video Page */}
+            {onOpenVideoCreator && (
+              <button
+                type="button"
+                onClick={onOpenVideoCreator}
+                disabled={savedBatchMockups.length === 0}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-orange-600 hover:bg-orange-700 disabled:bg-stone-200 disabled:text-stone-400 text-white rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer"
+                title="Terus bina video slideshow MP4 Etsy daripada semua mockup dalam koleksi ini"
+              >
+                <Film className="w-3.5 h-3.5" />
+                <span>Buat Video</span>
+              </button>
+            )}
 
             {/* Clear All */}
             {savedBatchMockups.length > 0 && onClearBatchMockups && (

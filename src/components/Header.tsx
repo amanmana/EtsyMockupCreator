@@ -1,9 +1,12 @@
 import React from 'react';
-import { Sparkles, BookOpen, Download, ShieldCheck, FolderSync } from 'lucide-react';
+import { Sparkles, BookOpen, Download, FolderSync, Film, LayoutGrid } from 'lucide-react';
 import { EtsyPreset } from '../types/mockup';
 
 interface HeaderProps {
   activePreset: EtsyPreset;
+  activeView: 'studio' | 'video';
+  onChangeView: (view: 'studio' | 'video') => void;
+  savedMockupsCount?: number;
   onOpenGuidelines: () => void;
   onOpenAIAdvisor: () => void;
   onOpenExportModal: () => void;
@@ -14,6 +17,9 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({
   activePreset,
+  activeView,
+  onChangeView,
+  savedMockupsCount = 0,
   onOpenGuidelines,
   onOpenAIAdvisor,
   onOpenExportModal,
@@ -43,11 +49,47 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          {/* Integrity Badge */}
-          <div className="hidden lg:flex items-center gap-1.5 text-xs text-emerald-800 bg-emerald-50 px-2.5 py-1.5 rounded-md border border-emerald-200/60 font-medium">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Integriti Imej Asal Terpelihara</span>
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          {/* Primary View Switcher: Studio Mockup vs Buat Video */}
+          <div className="flex items-center bg-stone-100 p-1 rounded-xl border border-stone-200">
+            <button
+              type="button"
+              onClick={() => onChangeView('studio')}
+              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                activeView === 'studio'
+                  ? 'bg-white text-stone-900 shadow-xs'
+                  : 'text-stone-600 hover:text-stone-900'
+              }`}
+              title="Halaman Studio Mockup"
+            >
+              <LayoutGrid className="w-3.5 h-3.5 text-orange-600" />
+              <span className="hidden md:inline">Studio Mockup</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onChangeView('video')}
+              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                activeView === 'video'
+                  ? 'bg-orange-600 text-white shadow-xs'
+                  : 'text-stone-700 hover:text-stone-900'
+              }`}
+              title="Halaman khas untuk hasilkan video slideshow MP4 bagi listing Etsy"
+            >
+              <Film className={`w-3.5 h-3.5 ${activeView === 'video' ? 'text-white' : 'text-orange-600'}`} />
+              <span>Buat Video</span>
+              {savedMockupsCount > 0 && (
+                <span
+                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
+                    activeView === 'video'
+                      ? 'bg-orange-800/70 text-white'
+                      : 'bg-orange-100 text-orange-800'
+                  }`}
+                >
+                  {savedMockupsCount}
+                </span>
+              )}
+            </button>
           </div>
 
           {/* Device Sync & Backup Button */}

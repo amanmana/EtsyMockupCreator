@@ -8,6 +8,7 @@ import { EtsyGuideModal } from './components/EtsyGuideModal';
 import { AIAdvisorModal } from './components/AIAdvisorModal';
 import { ExportModal } from './components/ExportModal';
 import { LibraryBackupModal } from './components/LibraryBackupModal';
+import { VideoCreatorPage } from './components/VideoCreatorPage';
 import {
   UserArtwork,
   MockupTemplate,
@@ -387,6 +388,9 @@ export default function App() {
     () => savedBatchMockups.find((m) => m.id === activeBatchItemId) || null,
     [savedBatchMockups, activeBatchItemId]
   );
+
+  // Active view: 'studio' (Mockup Creator) vs 'video' (Etsy Video Creator)
+  const [activeView, setActiveView] = useState<'studio' | 'video'>('studio');
 
   // Modals state
   const [isGuideOpen, setIsGuideOpen] = useState(false);
@@ -892,6 +896,9 @@ export default function App() {
       {/* Top Header Navigation */}
       <Header
         activePreset={activePreset}
+        activeView={activeView}
+        onChangeView={setActiveView}
+        savedMockupsCount={savedBatchMockups.length}
         onOpenGuidelines={() => setIsGuideOpen(true)}
         onOpenAIAdvisor={handleRunAIAnalysis}
         onOpenExportModal={() => setIsExportOpen(true)}
@@ -902,7 +909,14 @@ export default function App() {
 
       {/* Main Studio Workspace */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
-        {/* Langkah 1: Upload Zone & Clipart Gallery (Horizontal) */}
+        {activeView === 'video' ? (
+          <VideoCreatorPage
+            savedBatchMockups={savedBatchMockups}
+            onBackToStudio={() => setActiveView('studio')}
+          />
+        ) : (
+          <>
+            {/* Langkah 1: Upload Zone & Clipart Gallery (Horizontal) */}
         <section>
           <ArtworkUploader
             artworks={artworks}
@@ -981,9 +995,12 @@ export default function App() {
               onSelectBatchMockup={handleSelectBatchMockup}
               onClearActiveBatchSelection={handleClearActiveBatchSelection}
               fallbackPreviewUrl={activeBatchItem?.dataUrl || null}
+              onOpenVideoCreator={() => setActiveView('video')}
             />
           </div>
         </section>
+          </>
+        )}
       </main>
 
       {/* Footer Info */}
