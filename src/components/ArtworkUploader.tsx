@@ -10,6 +10,7 @@ interface ArtworkUploaderProps {
   onSelectArtwork: (artwork: UserArtwork) => void;
   onAddArtworks: (newArtworks: UserArtwork[]) => void;
   onRemoveArtwork: (id: string) => void;
+  onClearAllArtworks?: () => void;
   onLoadSample?: (sample: SampleArtworkDef) => void;
   onAddClipartToMockup?: (artwork: UserArtwork) => void;
 }
@@ -20,6 +21,7 @@ export const ArtworkUploader: React.FC<ArtworkUploaderProps> = ({
   onSelectArtwork,
   onAddArtworks,
   onRemoveArtwork,
+  onClearAllArtworks,
   onAddClipartToMockup,
 }) => {
   const [isDragging, setIsDragging] = useState(false);
@@ -139,6 +141,27 @@ export const ArtworkUploader: React.FC<ArtworkUploaderProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Clear All Artworks Button */}
+          {artworks.length > 0 && onClearAllArtworks && (
+            <button
+              type="button"
+              onClick={() => {
+                if (
+                  window.confirm(
+                    `Padam semua ${artworks.length} clipart daripada galeri & storan pelayar?`
+                  )
+                ) {
+                  onClearAllArtworks();
+                }
+              }}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 transition-colors cursor-pointer shadow-2xs"
+              title="Padam semua imej clipart daripada galeri"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Padam Semua</span>
+            </button>
+          )}
+
           {/* Quick Upload Button */}
           <button
             onClick={() => fileInputRef.current?.click()}

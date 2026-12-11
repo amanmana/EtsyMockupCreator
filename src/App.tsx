@@ -26,6 +26,7 @@ import {
   saveArtworkToStorage,
   loadSavedArtworks,
   deleteSavedArtwork,
+  clearAllStoredArtworks,
   saveCustomMockupToStorage,
   loadSavedCustomMockups,
   deleteSavedCustomMockup,
@@ -790,6 +791,14 @@ export default function App() {
     await deleteSavedArtwork(id);
   };
 
+  const handleClearAllArtworks = async () => {
+    setArtworks([]);
+    setPlacedCliparts([]);
+    setActiveArtwork(null);
+    setSelectedClipartId(null);
+    await clearAllStoredArtworks();
+  };
+
   const handleLoadSample = async (sample: SampleArtworkDef) => {
     try {
       const analyzed = await analyzeLocalArtwork(sample.dataUrl, sample.name);
@@ -838,6 +847,7 @@ export default function App() {
             onSelectArtwork={handleSelectArtwork}
             onAddArtworks={handleAddArtworks}
             onRemoveArtwork={handleRemoveArtwork}
+            onClearAllArtworks={handleClearAllArtworks}
             onLoadSample={handleLoadSample}
             onAddClipartToMockup={handleAddClipartToMockup}
           />

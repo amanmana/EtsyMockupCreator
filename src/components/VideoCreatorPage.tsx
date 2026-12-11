@@ -388,6 +388,13 @@ export const VideoCreatorPage: React.FC<VideoCreatorPageProps> = ({
     setSlides((prev) => prev.filter((s) => s.id !== slideId));
   };
 
+  const handleClearAllSlides = () => {
+    setIsPlaying(false);
+    setCurrentTimeSec(0);
+    setHoveredPreview(null);
+    setSlides([]);
+  };
+
   const handleSyncFromCollection = () => {
     const smartDur = computeSmartSlideDuration(savedBatchMockups.length, transitionDurationSec);
     setSlides((prev) => {
@@ -936,7 +943,26 @@ export const VideoCreatorPage: React.FC<VideoCreatorPageProps> = ({
               Klik &amp; seret klip ke kiri/kanan untuk susun &middot; Halakan tetikus pada thumbnail untuk pratonton besar &middot; Seret fail gambar dari komputer ke sini untuk tambah.
             </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            {slides.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      `Padam semua ${slides.length} slaid daripada garis masa video ini?`
+                    )
+                  ) {
+                    handleClearAllSlides();
+                  }
+                }}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors cursor-pointer"
+                title="Kosongkan semua slaid daripada garis masa video"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Padam Semua</span>
+              </button>
+            )}
             {savedBatchMockups.length > 0 && (
               <button
                 type="button"
