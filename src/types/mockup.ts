@@ -96,6 +96,7 @@ export interface ArtworkTransform {
   blendMode?: PrintBlendMode;
   fabricTextureIntensity?: number; // 0 to 100% (default 65% for authentic weave transmission)
   fabricWeaveType?: 'waffle' | 'cotton' | 'linen' | 'canvas' | 'none';
+  svgColor?: string; // Hex color override for SVG cliparts (undefined = original color)
 }
 
 export interface EtsyPreset {

@@ -27,6 +27,42 @@ export interface RenderOptions {
 const imageCache = new Map<string, HTMLImageElement>();
 const loadingListeners = new Map<string, Set<() => void>>();
 
+// Reusable offscreen canvas for synchronous, crisp SVG color tinting
+let svgTintCanvas: HTMLCanvasElement | null = null;
+
+function getTintedImage(
+  img: HTMLImageElement,
+  width: number,
+  height: number,
+  color: string
+): HTMLCanvasElement | HTMLImageElement {
+  const w = Math.max(1, Math.min(4096, Math.round(width)));
+  const h = Math.max(1, Math.min(4096, Math.round(height)));
+
+  if (!svgTintCanvas) {
+    svgTintCanvas = document.createElement('canvas');
+  }
+  if (svgTintCanvas.width !== w || svgTintCanvas.height !== h) {
+    svgTintCanvas.width = w;
+    svgTintCanvas.height = h;
+  }
+
+  const tCtx = svgTintCanvas.getContext('2d');
+  if (!tCtx) return img;
+
+  tCtx.clearRect(0, 0, w, h);
+  tCtx.imageSmoothingEnabled = true;
+  tCtx.imageSmoothingQuality = 'high';
+  tCtx.globalCompositeOperation = 'source-over';
+  tCtx.drawImage(img, 0, 0, w, h);
+  tCtx.globalCompositeOperation = 'source-in';
+  tCtx.fillStyle = color;
+  tCtx.fillRect(0, 0, w, h);
+  tCtx.globalCompositeOperation = 'source-over';
+
+  return svgTintCanvas;
+}
+
 export function getCachedImage(url: string, onLoaded?: () => void): HTMLImageElement | null {
   if (!url) return null;
 
@@ -382,14 +418,19 @@ function drawSingleClipart(
     ctx.filter = 'none';
   }
 
+  // Apply SVG color override via offscreen source-in tinting if set
+  const drawSource = transform.svgColor
+    ? getTintedImage(img, finalDrawW, finalDrawH, transform.svgColor)
+    : img;
+
   // Draw clipart (with horizontal left-right flip if enabled)
   if (transform.flipHorizontal) {
     ctx.save();
     ctx.scale(-1, 1);
-    ctx.drawImage(img, -finalDrawW / 2, -finalDrawH / 2, finalDrawW, finalDrawH);
+    ctx.drawImage(drawSource, -finalDrawW / 2, -finalDrawH / 2, finalDrawW, finalDrawH);
     ctx.restore();
   } else {
-    ctx.drawImage(img, -finalDrawW / 2, -finalDrawH / 2, finalDrawW, finalDrawH);
+    ctx.drawImage(drawSource, -finalDrawW / 2, -finalDrawH / 2, finalDrawW, finalDrawH);
   }
 
   // Reset filter, blend mode & alpha

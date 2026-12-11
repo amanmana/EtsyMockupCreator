@@ -18,6 +18,8 @@ import {
   FolderDown,
   RefreshCw,
   FlipHorizontal,
+  Palette,
+  X,
 } from 'lucide-react';
 import {
   MockupTemplate,
@@ -38,6 +40,7 @@ import {
   CornerHandleId,
 } from '../utils/canvasRenderer';
 import { SavedBatchMockupRecord } from '../utils/artworkStorage';
+import { isSvgArtwork } from '../utils/imageAnalyzer';
 
 interface MockupCanvasViewProps {
   mockup: MockupTemplate;
@@ -111,6 +114,12 @@ export const MockupCanvasView: React.FC<MockupCanvasViewProps> = ({
 
   const activeBatchIndex = savedBatchMockups.findIndex((x) => x.id === activeBatchItemId);
   const activeBatchItem = activeBatchIndex >= 0 ? savedBatchMockups[activeBatchIndex] : null;
+  const selectedPlacedClipart =
+    placedCliparts.find((c) => c.id === selectedClipartId) || placedCliparts[0] || null;
+  const isCurrentSvg = isSvgArtwork(
+    selectedPlacedClipart?.dataUrl || artwork?.dataUrl,
+    selectedPlacedClipart?.name || artwork?.name
+  );
   const [blendMode, setBlendMode] = useState<GlobalCompositeOperation | 'multiply' | 'source-over' | 'darken' | 'overlay'>(
     transform.blendMode || (mockup.isRealPhoto ? 'multiply' : 'source-over')
   );
@@ -638,6 +647,53 @@ export const MockupCanvasView: React.FC<MockupCanvasViewProps> = ({
                 : '🎨 Serapan (Blend)'}
             </span>
           </button>
+
+          {/* Quick SVG Color Picker Toggle (shown only when active clipart is SVG) */}
+          {isCurrentSvg && (
+            <div className="flex items-center rounded-lg border border-indigo-200 bg-indigo-50/70 shadow-2xs overflow-hidden">
+              <label
+                className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-indigo-900 hover:bg-indigo-100/70 transition-colors cursor-pointer"
+                title="Tukar warna fail SVG secara terus"
+              >
+                <Palette className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Warna SVG</span>
+                <span
+                  className="w-4 h-4 rounded-full border border-stone-300 shadow-2xs inline-block shrink-0"
+                  style={{
+                    background: transform.svgColor
+                      ? transform.svgColor
+                      : 'conic-gradient(#ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ef4444)',
+                  }}
+                />
+                <input
+                  type="color"
+                  value={transform.svgColor || '#1E3A8A'}
+                  onChange={(e) =>
+                    onTransformChange({
+                      ...transform,
+                      svgColor: e.target.value.toUpperCase(),
+                    })
+                  }
+                  className="sr-only"
+                />
+              </label>
+              {transform.svgColor && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onTransformChange({
+                      ...transform,
+                      svgColor: undefined,
+                    })
+                  }
+                  className="px-1.5 py-1 text-indigo-600 hover:text-indigo-950 hover:bg-indigo-200/70 border-l border-indigo-200 transition-colors cursor-pointer"
+                  title="Kembalikan kepada warna asal SVG"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Quick Horizontal Flip Toggle */}
           <button

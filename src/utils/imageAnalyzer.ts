@@ -1,6 +1,15 @@
 import { MockupCategory, UserArtwork, MockupTemplate } from '../types/mockup';
 
 /**
+ * Checks whether an artwork or clipart is an SVG file based on its dataUrl or filename.
+ */
+export function isSvgArtwork(dataUrl?: string, name?: string): boolean {
+  if (dataUrl && dataUrl.startsWith('data:image/svg+xml')) return true;
+  if (name && name.toLowerCase().trim().endsWith('.svg')) return true;
+  return false;
+}
+
+/**
  * Helper to convert File to a permanent base64 DataURL that persists across page refreshes.
  */
 export async function fileToDataUrl(file: File): Promise<string> {

@@ -29,13 +29,31 @@ import {
   ChevronDown,
   ChevronUp,
   FlipHorizontal,
+  Palette,
 } from 'lucide-react';
-import { ArtworkTransform, PlacedClipart } from '../types/mockup';
+import { ArtworkTransform, PlacedClipart, UserArtwork } from '../types/mockup';
+import { isSvgArtwork } from '../utils/imageAnalyzer';
+
+const SVG_COLOR_PRESETS = [
+  { name: 'Hitam', hex: '#111827' },
+  { name: 'Putih', hex: '#FFFFFF' },
+  { name: 'Biru Navy', hex: '#1E3A8A' },
+  { name: 'Burgundy', hex: '#991B1B' },
+  { name: 'Merah', hex: '#DC2626' },
+  { name: 'Hijau Hutan', hex: '#14532D' },
+  { name: 'Hijau Sage', hex: '#6B8E78' },
+  { name: 'Emas', hex: '#B45309' },
+  { name: 'Terracotta', hex: '#C2410C' },
+  { name: 'Merah Jambu', hex: '#DB2777' },
+  { name: 'Ungu Plum', hex: '#6B21A8' },
+  { name: 'Coklat', hex: '#451A03' },
+];
 
 interface TransformControlsProps {
   transform: ArtworkTransform;
   onChange: (updated: ArtworkTransform) => void;
   disabled?: boolean;
+  activeArtwork?: UserArtwork | null;
   placedCliparts?: PlacedClipart[];
   selectedClipartId?: string | null;
   onSelectClipart?: (id: string | null) => void;
@@ -51,6 +69,7 @@ export const TransformControls: React.FC<TransformControlsProps> = ({
   transform,
   onChange,
   disabled = false,
+  activeArtwork = null,
   placedCliparts = [],
   selectedClipartId = null,
   onSelectClipart,
@@ -65,6 +84,33 @@ export const TransformControls: React.FC<TransformControlsProps> = ({
   const [isSettingsExpanded, setIsSettingsExpanded] = useState<boolean>(false);
 
   const selectedClipart = placedCliparts.find((c) => c.id === selectedClipartId) || null;
+  const targetLayerForSvg = selectedClipart || placedCliparts[0] || null;
+  const isCurrentSvg = isSvgArtwork(
+    targetLayerForSvg?.dataUrl || activeArtwork?.dataUrl,
+    targetLayerForSvg?.name || activeArtwork?.name
+  );
+  const [hexInput, setHexInput] = useState<string>(transform.svgColor || '');
+
+  React.useEffect(() => {
+    setHexInput(transform.svgColor || '');
+  }, [transform.svgColor]);
+
+  const handleSvgColorChange = (newColor: string | undefined) => {
+    onChange({
+      ...transform,
+      svgColor: newColor,
+    });
+  };
+
+  const handleHexInputChange = (val: string) => {
+    setHexInput(val);
+    const cleaned = val.trim();
+    if (/^#[0-9A-Fa-f]{6}$/.test(cleaned)) {
+      handleSvgColorChange(cleaned.toUpperCase());
+    } else if (/^[0-9A-Fa-f]{6}$/.test(cleaned)) {
+      handleSvgColorChange(`#${cleaned.toUpperCase()}`);
+    }
+  };
 
   const handleScaleChange = (newScale: number) => {
     onChange({
@@ -116,6 +162,7 @@ export const TransformControls: React.FC<TransformControlsProps> = ({
       contrast: 100,
       opacity: 100,
       blendMode: 'source-over',
+      svgColor: undefined,
     });
   };
 
@@ -236,8 +283,21 @@ export const TransformControls: React.FC<TransformControlsProps> = ({
                           </span>
                         )}
                       </div>
-                      <p className="text-[10px] text-stone-500 truncate">
-                        Skala {Math.round(clipart.transform.scale * 100)}% &bull; {clipart.transform.rotation}°
+                      <p className="text-[10px] text-stone-500 truncate flex items-center gap-1.5">
+                        <span>
+                          Skala {Math.round(clipart.transform.scale * 100)}% &bull; {clipart.transform.rotation}°
+                        </span>
+                        {isSvgArtwork(clipart.dataUrl, clipart.name) && (
+                          <span className="inline-flex items-center gap-1 px-1 py-0.2 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px] font-bold">
+                            SVG
+                            {clipart.transform.svgColor && (
+                              <span
+                                className="w-2 h-2 rounded-full border border-stone-300 inline-block"
+                                style={{ backgroundColor: clipart.transform.svgColor }}
+                              />
+                            )}
+                          </span>
+                        )}
                       </p>
                     </div>
                   </div>
@@ -337,6 +397,127 @@ export const TransformControls: React.FC<TransformControlsProps> = ({
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {/* SVG COLOR CHANGER PANEL (Auto-shown when active artwork/clipart is an SVG) */}
+      {isCurrentSvg && (
+        <div className="p-3.5 bg-gradient-to-br from-indigo-50/70 via-white to-orange-50/50 rounded-xl border border-indigo-200/80 shadow-2xs space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+                <Palette className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <h4 className="text-xs font-bold text-stone-900">Tukar Warna SVG</h4>
+                  <span className="px-1.5 py-0.2 rounded bg-indigo-600 text-white text-[9px] font-bold uppercase">
+                    SVG
+                  </span>
+                </div>
+                <p className="text-[10px] text-stone-500 truncate">
+                  {transform.svgColor ? `Warna aktif: ${transform.svgColor}` : 'Menggunakan warna asal fail SVG'}
+                </p>
+              </div>
+            </div>
+
+            {transform.svgColor && (
+              <button
+                type="button"
+                onClick={() => handleSvgColorChange(undefined)}
+                disabled={disabled}
+                className="flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 transition-colors cursor-pointer shrink-0"
+                title="Kembalikan kepada warna asal fail SVG"
+              >
+                <RefreshCw className="w-3 h-3" />
+                <span>Warna Asal</span>
+              </button>
+            )}
+          </div>
+
+          {/* Preset Color Swatches */}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Original Color Swatch */}
+            <button
+              type="button"
+              onClick={() => handleSvgColorChange(undefined)}
+              disabled={disabled}
+              className={`w-7 h-7 rounded-full border-2 flex items-center justify-center transition-transform hover:scale-110 cursor-pointer relative overflow-hidden ${
+                !transform.svgColor
+                  ? 'border-orange-600 ring-2 ring-orange-500/30 scale-105'
+                  : 'border-stone-300'
+              }`}
+              style={{
+                background:
+                  'conic-gradient(#ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ef4444)',
+              }}
+              title="Warna Asal SVG"
+            >
+              {!transform.svgColor && (
+                <span className="w-4 h-4 rounded-full bg-white/90 flex items-center justify-center">
+                  <Check className="w-3 h-3 text-stone-900" />
+                </span>
+              )}
+            </button>
+
+            {SVG_COLOR_PRESETS.map((preset) => {
+              const isSelected = transform.svgColor?.toUpperCase() === preset.hex.toUpperCase();
+              const isLight = preset.hex === '#FFFFFF';
+              return (
+                <button
+                  key={preset.hex}
+                  type="button"
+                  onClick={() => handleSvgColorChange(preset.hex)}
+                  disabled={disabled}
+                  className={`w-7 h-7 rounded-full border-2 flex items-center justify-center transition-transform hover:scale-110 cursor-pointer ${
+                    isSelected
+                      ? 'border-orange-600 ring-2 ring-orange-500/30 scale-105'
+                      : isLight
+                      ? 'border-stone-300'
+                      : 'border-white shadow-xs'
+                  }`}
+                  style={{ backgroundColor: preset.hex }}
+                  title={`${preset.name} (${preset.hex})`}
+                >
+                  {isSelected && (
+                    <Check
+                      className={`w-3.5 h-3.5 ${isLight ? 'text-stone-900' : 'text-white'}`}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Custom Color Picker + Hex Code Input */}
+          <div className="flex items-center gap-2 pt-1">
+            <label
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 hover:border-indigo-400 cursor-pointer transition-colors shadow-2xs"
+              title="Pilih sebarang warna tersuai"
+            >
+              <input
+                type="color"
+                value={transform.svgColor || '#1E3A8A'}
+                onChange={(e) => handleSvgColorChange(e.target.value.toUpperCase())}
+                disabled={disabled}
+                className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0"
+              />
+              <span className="text-[11px] font-semibold text-stone-700">Pilih Warna Bebas</span>
+            </label>
+
+            <div className="flex items-center flex-1 bg-white border border-stone-200 rounded-lg px-2 py-1 focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500/30">
+              <span className="text-[10px] font-semibold text-stone-400 mr-1.5">HEX</span>
+              <input
+                type="text"
+                value={hexInput}
+                onChange={(e) => handleHexInputChange(e.target.value)}
+                placeholder="#1E3A8A"
+                maxLength={7}
+                disabled={disabled}
+                className="w-full text-xs font-mono text-stone-800 bg-transparent outline-none uppercase"
+              />
+            </div>
           </div>
         </div>
       )}

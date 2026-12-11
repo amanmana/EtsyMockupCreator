@@ -2,7 +2,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { Upload, Plus, Trash2, CheckCircle2, Layers, AlertCircle, FileCheck, Database, HardDrive } from 'lucide-react';
 import { UserArtwork } from '../types/mockup';
 import { SampleArtworkDef } from '../data/sampleArtworks';
-import { analyzeLocalArtwork } from '../utils/imageAnalyzer';
+import { analyzeLocalArtwork, isSvgArtwork } from '../utils/imageAnalyzer';
 
 interface ArtworkUploaderProps {
   artworks: UserArtwork[];
@@ -171,7 +171,7 @@ export const ArtworkUploader: React.FC<ArtworkUploaderProps> = ({
               {isProcessing ? 'Sedang memproses imej...' : 'Tarik & Lepas gambar clipart di sini, atau klik untuk muat naik'}
             </p>
             <p className="text-[11px] text-stone-500 mt-0.5">
-              Sokong PNG (lutsinar disyorkan), JPG, WebP &middot; Boleh tekan Ctrl+V
+              Sokong SVG (boleh tukar warna), PNG (lutsinar disyorkan), JPG, WebP &middot; Boleh tekan Ctrl+V
             </p>
           </div>
         </div>
@@ -227,6 +227,14 @@ export const ArtworkUploader: React.FC<ArtworkUploaderProps> = ({
                     >
                       💾
                     </div>
+                    {isSvgArtwork(art.dataUrl, art.name) && (
+                      <div
+                        className="absolute bottom-1 right-1 bg-indigo-600/90 text-white rounded px-1 py-0.5 text-[8px] font-bold leading-none pointer-events-none"
+                        title="Fail SVG — boleh tukar warna"
+                      >
+                        SVG
+                      </div>
+                    )}
                   </div>
 
                   <p className="text-xs font-semibold text-stone-800 truncate" title={art.name}>

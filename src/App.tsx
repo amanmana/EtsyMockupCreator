@@ -944,6 +944,7 @@ export default function App() {
               transform={activeTransform}
               onChange={handleTransformChange}
               disabled={!activeArtwork && placedCliparts.length === 0}
+              activeArtwork={activeArtwork}
               placedCliparts={placedCliparts}
               selectedClipartId={selectedClipartId}
               onSelectClipart={handleSelectClipart}
